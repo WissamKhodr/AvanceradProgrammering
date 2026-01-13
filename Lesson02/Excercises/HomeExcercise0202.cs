@@ -23,21 +23,36 @@ public static class Excericee0201
         // Use: Where, Select
         // Expected: Filter by Genre == MusicGenre.Rock, project to group names
         System.Console.WriteLine("Q1: All Rock music groups:");
-        // TODO: var rockGroups = ...
+        // filtrerar ut alla rock grupper och tar namn + genre
+        var rockGroups = musicgroups
+            .Where(g => g.Genre == MusicGenre.Rock)
+            .Select(g => (g.Name, g.Genre));
+        rockGroups.ToList().ForEach(g => System.Console.WriteLine(g));
         
         
         // Q2: Get the names of all albums released after 2010
         // Use: SelectMany, Where, Select
         // Expected: Flatten all albums, filter by year, project to album names
         System.Console.WriteLine("\nQ2: Albums released after 2010:");
-        // TODO: var recentAlbums = ...
+        // selectmany plattar ut alla album fran alla grupper
+        // sen filtrerar vi pa ar och tar ut namn
+        var recentAlbums = musicgroups
+            .SelectMany(g => g.Albums)
+            .Where(a => a.ReleaseYear > 2010)
+            .Select(a => (a.Name, a.ReleaseYear));
+        recentAlbums.ToList().ForEach(a => System.Console.WriteLine(a));
         
         
         // Q3: Find the first 5 music groups ordered by establishment year
         // Use: OrderBy, Take
         // Expected: Sort by EstablishedYear ascending, take first 5
         System.Console.WriteLine("\nQ3: First 5 oldest music groups:");
-        // TODO: var oldestGroups = ...
+        // sorterar pa ar, tar forsta 5
+        var oldestGroups = musicgroups
+            .OrderBy(g => g.EstablishedYear)
+            .Take(5)
+            .Select(g => (g.Name, g.EstablishedYear));
+        oldestGroups.ToList().ForEach(g => System.Console.WriteLine(g));
         
 
         // MEDIUM: Aggregation & Grouping (Questions 4-6)
@@ -46,21 +61,40 @@ public static class Excericee0201
         // Use: GroupBy, Sum, Select
         // Expected: Group by Genre, sum CopiesSold from all albums in each group
         System.Console.WriteLine("\nQ4: Total copies sold by genre:");
-        // TODO: var copiesByGenre = ...
+        // grupperar pa genre, summerar alla kopior fran alla album i varje grupp
+        var copiesByGenre = musicgroups
+            .GroupBy(g => g.Genre)
+            .Select(grp => (
+                Genre: grp.Key, 
+                TotalSold: grp.Sum(g => g.Albums.Sum(a => a.CopiesSold))
+            ));
+        copiesByGenre.ToList().ForEach(g => System.Console.WriteLine(g));
         
         
         // Q5: Find all music groups that have more than 3 artists
         // Use: Where, Count
         // Expected: Filter groups where Artists.Count > 3
         System.Console.WriteLine("\nQ5: Groups with more than 3 artists:");
-        // TODO: var largeGroups = ...
+        // enkelt filter pa antal artister
+        var largeGroups = musicgroups
+            .Where(g => g.Artists.Count > 3)
+            .Select(g => (g.Name, ArtistCount: g.Artists.Count));
+        largeGroups.ToList().ForEach(g => System.Console.WriteLine(g));
         
         
         // Q6: Get the average number of tracks per album for each music group
         // Use: Select, SelectMany, Average
         // Expected: For each group, calculate average track count across their albums
         System.Console.WriteLine("\nQ6: Average tracks per album by group:");
-        // TODO: var avgTracks = ...
+        // maste kolla om det finns album forst annars kraschar average
+        var avgTracks = musicgroups
+            .Select(g => (
+                g.Name, 
+                AvgTracks: g.Albums.Any() 
+                    ? g.Albums.Average(a => a.Tracks.Count) 
+                    : 0
+            ));
+        avgTracks.ToList().ForEach(g => System.Console.WriteLine(g));
         
 
         // ADVANCED: Complex Queries & Multiple Operations (Questions 7-10)
@@ -69,28 +103,68 @@ public static class Excericee0201
         // Use: Where, SelectMany, Distinct/DistinctBy
         // Expected: Filter Jazz groups, get albums with high sales, flatten artists, remove duplicates
         System.Console.WriteLine("\nQ7: Artists in successful Jazz groups:");
-        // TODO: var successfulJazzArtists = ...
+        // forst jazz grupper, sen kollar om nagon album salde mer an 500k
+        // plattar ut artister och tar bort dubletter
+        var successfulJazzArtists = musicgroups
+            .Where(g => g.Genre == MusicGenre.Jazz)
+            .Where(g => g.Albums.Any(a => a.CopiesSold > 500_000))
+            .SelectMany(g => g.Artists)
+            .Distinct()
+            .Select(a => (a.FirstName, a.LastName));
+        successfulJazzArtists.ToList().ForEach(a => System.Console.WriteLine(a));
         
         
         // Q8: For each genre, find the music group with the most albums and show album count
         // Use: GroupBy, Select, OrderByDescending, First
         // Expected: Group by genre, for each genre find group with max album count
         System.Console.WriteLine("\nQ8: Most prolific group per genre:");
-        // TODO: var mostProlificByGenre = ...
+        // gruppera pa genre, sortera varje grupp pa antal album, ta forsta
+        var mostProlificByGenre = musicgroups
+            .GroupBy(g => g.Genre)
+            .Select(grp => grp.OrderByDescending(g => g.Albums.Count).First())
+            .Select(g => (g.Genre, g.Name, AlbumCount: g.Albums.Count));
+        mostProlificByGenre.ToList().ForEach(g => System.Console.WriteLine(g));
         
         
         // Q9: Find the top 10 longest tracks across all music groups with their group and album info
         // Use: SelectMany (nested), OrderByDescending, Take, Select
         // Expected: Flatten to tracks with context, sort by duration, take 10
         System.Console.WriteLine("\nQ9: Top 10 longest tracks:");
-        // TODO: var longestTracks = ...
+        // nastad selectmany for att komma at tracks men behalla info om grupp och album
+        var longestTracks = musicgroups
+            .SelectMany(g => g.Albums.SelectMany(a => 
+                a.Tracks.Select(t => (
+                    Group: g.Name, 
+                    Album: a.Name, 
+                    Track: t.Name, 
+                    t.DurationSeconds
+                ))
+            ))
+            .OrderByDescending(t => t.DurationSeconds)
+            .Take(10);
+        longestTracks.ToList().ForEach(t => System.Console.WriteLine(t));
         
         
         // Q10: Calculate percentage of albums per decade (1970s, 1980s, etc.) for Metal groups
         // Use: Where, SelectMany, GroupBy, Count, Select with calculations
         // Expected: Filter Metal groups, group albums by decade, calculate percentages
         System.Console.WriteLine("\nQ10: Album distribution by decade for Metal groups:");
-        // TODO: var metalByDecade = ...
+        // tar alla metal album, grupperar pa artionde (ar / 10 * 10 ger t ex 1980)
+        var metalAlbums = musicgroups
+            .Where(g => g.Genre == MusicGenre.Metal)
+            .SelectMany(g => g.Albums);
+        
+        var totalCount = metalAlbums.Count();
+        
+        var metalByDecade = metalAlbums
+            .GroupBy(a => (a.ReleaseYear / 10) * 10)
+            .Select(grp => (
+                Decade: grp.Key, 
+                Count: grp.Count(),
+                Percent: totalCount > 0 ? (double)grp.Count() / totalCount * 100 : 0
+            ))
+            .OrderBy(d => d.Decade);
+        metalByDecade.ToList().ForEach(d => System.Console.WriteLine($"{d.Decade}s: {d.Count} album ({d.Percent:F1}%)"));
         
 
         /*
